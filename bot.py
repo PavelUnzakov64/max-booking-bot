@@ -28,7 +28,7 @@ def send_welcome(context):
     database.clear_user_state(user_id)
     context.reply("Привет! Я бот для записи. Выберите действие:", keyboard=keyboards.get_main_menu_keyboard())
 
-@bot.command(commands=["addservice"])
+@bot.command("addservice")
 def add_service(context):
     if not is_admin(context):
         context.reply("⛔ Нет прав."); return
@@ -42,7 +42,7 @@ def add_service(context):
     sid = database.create_service(parts[1], price)
     context.reply(f"✅ Услуга «{parts[1]}» добавлена (ID: {sid}, {price} ₽)")
 
-@bot.command(commands=["today"])
+@bot.command("today")
 def cmd_today(context):
     if not is_admin(context):
         context.reply("⛔ Нет прав."); return
@@ -53,7 +53,7 @@ def cmd_today(context):
     lines = [f"{b['time']} — {b['service']}, {b['phone']} ({b['status']})" for b in bookings]
     context.reply(f"Записи на сегодня ({today_str}):\n" + "\n".join(lines))
 
-@bot.command(commands=["week"])
+@bot.command("week")
 def cmd_week(context):
     if not is_admin(context):
         context.reply("⛔ Нет прав."); return
