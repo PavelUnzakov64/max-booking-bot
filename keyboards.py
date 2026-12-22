@@ -13,7 +13,7 @@ user_states = {}
 user_data = {}
 
 
-@bot.command(commands=["start"])
+@bot.command("start")
 def send_welcome(context):
     logger.info("Пользователь запустил бота")
     user_states[context.user_id] = "START"
