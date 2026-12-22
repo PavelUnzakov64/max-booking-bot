@@ -1,6 +1,7 @@
 from datetime import date, timedelta
 from maxgram import Bot
 from loguru import logger
+import traceback
 import config, database, keyboards
 
 bot = Bot(config.TOKEN)
@@ -218,8 +219,14 @@ def handle_message(context):
         context.reply("Найденные услуги:\n" + "\n".join(lines))
 
 if __name__ == "__main__":
+    logger.info("Инициализация базы данных...")
     database.init_db()
+
+    logger.info("Запуск бота...")
     try:
         bot.run()
     except KeyboardInterrupt:
+        logger.info("Остановка вручную")
         bot.stop()
+    except Exception:
+        logger.error("Бот упал с ошибкой:\n" + traceback.format_exc())
