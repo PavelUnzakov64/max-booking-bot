@@ -21,7 +21,7 @@ def get_dates_list(days: int = 7) -> list[str]:
     today = date.today()
     return [(today + timedelta(days=i)).isoformat() for i in range(1, days + 1)]
 
-@bot.command(commands=["start"])
+@bot.command("start")
 def send_welcome(context):
     user_id = get_user_id(context)
     database.clear_user_state(user_id)
