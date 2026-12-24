@@ -63,7 +63,7 @@ def get_text(event) -> str:
 
 
 def is_admin(event) -> bool:
-    return get_user_id(event) == config.ADMIN_ID
+    return await get_user_id(event) == config.ADMIN_ID
 
 
 def get_dates_list(days: int = 7) -> list[str]:
@@ -378,7 +378,7 @@ async def handle_callback(event: MessageCallback):
 
 @dp.message_created()
 async def handle_message(event: MessageCreated):
-    user_id = get_user_id(event)
+    user_id = await get_user_id(event)
     state, data = database.get_user_state(user_id)
 
     if state == "ENTER_PHONE":
