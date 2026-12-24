@@ -3,8 +3,8 @@ import traceback
 from datetime import date, timedelta
 
 from loguru import logger
-from maxapi import Bot, Dispatcher, Command
-from maxapi.types import MessageCreated, MessageCallback, BotStarted
+from maxapi import Bot, Dispatcher
+from maxapi.types import Command, MessageCreated, MessageCallback, BotStarted
 
 import config
 import database
