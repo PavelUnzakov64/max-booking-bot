@@ -15,14 +15,49 @@ dp = Dispatcher()
 
 
 def get_user_id(event) -> int | None:
-    return (
-        getattr(event, "user_id", None)
-        or getattr(getattr(event, "from_user", None), "user_id", None)
-        or getattr(getattr(event, "callback", None), "user_id", None)
-        or getattr(getattr(getattr(event, "message", None), "sender", None), "user_id", None)
-        or getattr(getattr(event, "message", None), "sender_id", None)
-        or getattr(event, "from_id", None)
-    )
+    candidates = [
+        getattr(event, "user_id", None),
+        getattr(event, "sender_id", None),
+        getattr(event, "from_id", None),
+    ]
+
+    for attr in ("from_user", "user", "sender"):
+        obj = getattr(event, attr, None)
+        if obj:
+            candidates.append(getattr(obj, "user_id", None) or getattr(obj, "id", None))
+
+    msg = getattr(event, "message", None)
+    if msg:
+        candidates.append(getattr(msg, "sender_id", None))
+        candidates.append(getattr(msg, "user_id", None))
+
+        sender = getattr(msg, "sender", None)
+        if sender:
+            candidates.append(getattr(sender, "user_id", None) or getattr(sender, "id", None))
+
+        from_user = getattr(msg, "from_user", None)
+        if from_user:
+            candidates.append(getattr(from_user, "user_id", None) or getattr(from_user, "id", None))
+
+    cb = getattr(event, "callback", None)
+    if cb:
+        candidates.append(getattr(cb, "user_id", None))
+        cb_user = getattr(cb, "user", None)
+        if cb_user:
+            candidates.append(getattr(cb_user, "user_id", None) or getattr(cb_user, "id", None))
+        cb_msg = getattr(cb, "message", None)
+        if cb_msg:
+            cb_sender = getattr(cb_msg, "sender", None)
+            if cb_sender:
+                candidates.append(getattr(cb_sender, "user_id", None) or getattr(cb_sender, "id", None))
+
+    for c in candidates:
+        if c not in (None, 0, ""):
+            try:
+                return int(c)
+            except (ValueError, TypeError):
+                return c
+    return None
 
 
 def get_text(event) -> str:
