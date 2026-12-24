@@ -129,9 +129,11 @@ async def add_service(event: MessageCreated):
 
 @dp.message_created(Command("today"))
 async def cmd_today(event: MessageCreated):
-    if not is_admin(event):
-        await reply(event, "⛔ Нет прав.")
+    user_id = await get_user_id(event)
+    if user_id != config.ADMIN_ID:
+        await reply(event, f"⛔ Нет прав.\nВаш ID: {user_id}\nADMIN_ID: {config.ADMIN_ID}")
         return
+    
 
     today_str = date.today().isoformat()
     bookings = database.get_bookings_by_date(today_str)
