@@ -14,24 +14,16 @@ bot = Bot(token=config.TOKEN)
 dp = Dispatcher()
 
 
-def get_user_id(event) -> int | None:
-    candidates = [
-        getattr(event, "user_id", None),
-        getattr(event, "sender_id", None),
-        getattr(event, "from_id", None),
-    ]
-
-    for attr in ("from_user", "user", "sender"):
-        obj = getattr(event, attr, None)
-        if obj:
-            candidates.append(getattr(obj, "user_id", None) or getattr(obj, "id", None))
-
-    msg = getattr(event, "message", None)
-    if msg:
-        candidates.append(getattr(msg, "sender_id", None))
-        candidates.append(getattr(msg, "user_id", None))
-
-        sender = getattr(msg, "sender", None)
+async def get_user_id(event) -> int | None:
+    # Пробуем получить пользователя через fetch_from_user (официальный способ maxapi)
+    from_user = await event.fetch_from_user()
+    if from_user:
+        return from_user.user_id
+    # Запасные варианты, если fetch_from_user не сработал
+    return (
+        getattr(event, "user_id", None)
+        or getattr(getattr(event, "message", None), "sender_id", None)
+    )
         if sender:
             candidates.append(getattr(sender, "user_id", None) or getattr(sender, "id", None))
 
