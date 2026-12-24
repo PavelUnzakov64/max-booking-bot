@@ -24,8 +24,7 @@ async def get_user_id(event) -> int | None:
         getattr(event, "user_id", None)
         or getattr(getattr(event, "message", None), "sender_id", None)
     )
-        if sender:
-            candidates.append(getattr(sender, "user_id", None) or getattr(sender, "id", None))
+        if sender:            candidates.append(getattr(sender, "user_id", None) or getattr(sender, "id", None))
 
         from_user = getattr(msg, "from_user", None)
         if from_user:
