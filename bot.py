@@ -205,7 +205,7 @@ async def handle_callback(event: MessageCallback):
     
 
     elif payload == "back_to_dates":
-        await reply(event, "Выберите дату:", keyboards.get_dates_keyboard(get_dates_list()))
+        await reply("Выберите дату:", keyboards.get_dates_keyboard(get_dates_list()))
 
     elif payload.startswith("time_"):
         chosen_time = payload.split("_", 1)[1]
