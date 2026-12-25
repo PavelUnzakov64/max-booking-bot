@@ -200,12 +200,19 @@ async def handle_callback(event: MessageCallback):
     await reply(
         event,
         "Введите желаемое время в формате ЧЧ:ММ (например, 14:30):",
-        keyboards.get_phone_request_keyboard() # там уже есть кнопка «Отмена»
+        keyboards.get_phone_request_keyboard(),
     )
     
 
-    elif payload == "back_to_dates":
-        await reply("Выберите дату:", keyboards.get_dates_keyboard(get_dates_list()))
+elif payload == "back_to_dates":
+await reply(
+        event,
+        "Выберите дату:",
+        keyboards.get_dates_keyboard(get_dates_list()),
+)
+
+    
+    
 
     elif payload.startswith("time_"):
         chosen_time = payload.split("_", 1)[1]
