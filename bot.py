@@ -193,7 +193,7 @@ async def handle_callback(event: MessageCallback):
         await reply(event, "Выберите услугу:", keyboards.get_services_keyboard(services))
 
     elif payload.startswith("date_"):
-    chosen_date = payload.split("_", 1)[1]
+        chosen_date = payload.split("_", 1)[1]
     _, data = database.get_user_state(user_id)
     data["date"] = chosen_date
     database.set_user_state(user_id, "ENTER_TIME", data)
@@ -202,6 +202,7 @@ async def handle_callback(event: MessageCallback):
         "Введите желаемое время в формате ЧЧ:ММ (например, 14:30):",
         keyboards.get_phone_request_keyboard() # там уже есть кнопка «Отмена»
     )
+    
 
     elif payload == "back_to_dates":
         await reply(event, "Выберите дату:", keyboards.get_dates_keyboard(get_dates_list()))
