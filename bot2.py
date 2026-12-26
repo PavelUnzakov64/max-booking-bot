@@ -1,0 +1,108 @@
+import asyncio
+import os
+
+from loguru import logger
+from maxapi import Bot, Dispatcher
+from maxapi.types import Command, MessageCreated
+
+TOKEN = os.getenv("TOKEN") or os.getenv("MAX_BOT_TOKEN")
+ADMIN_ID = int(os.getenv("ADMIN_ID", "0"))
+
+bot = Bot(token=TOKEN)
+dp = Dispatcher()
+
+# Состояния в памяти (без БД)
+user_state = {}   # user_id -> "NAME" / "PHONE"
+user_orders = {}  # user_id -> {"name": ..., "phone": ...}
+
+
+def get_user_id(event) -> int | None:
+    msg = getattr(event, "message", None)
+    if msg:
+        sender = getattr(msg, "sender", None)
+        if sender:
+            return getattr(sender, "user_id", None) or getattr(sender, "id", None)
+    return getattr(event, "user_id", None)
+
+
+def get_text(event) -> str:
+    msg = getattr(event, "message", None)
+    if not msg:
+        return ""
+    body = getattr(msg, "body", None)
+    return (getattr(body, "text", None) or getattr(msg, "text", None) or "").strip()
+
+
+@dp.message_created(Command("start"))
+async def cmd_start(event: MessageCreated):
+    await event.message.answer(
+        "Привет! Это бот для приёма заявок.\n"
+        "Напишите /order, чтобы оставить заявку."
+    )
+
+
+@dp.message_created(Command("order"))
+async def cmd_order(event: MessageCreated):
+    uid = get_user_id(event)
+    user_state[uid] = "NAME"
+    user_orders[uid] = {}
+    await event.message.answer("Как вас зовут?")
+
+
+@dp.message_created(Command("cancel"))
+async def cmd_cancel(event: MessageCreated):
+    uid = get_user_id(event)
+    user_state.pop(uid, None)
+    user_orders.pop(uid, None)
+    await event.message.answer("Заявка отменена. Напишите /order для новой.")
+
+
+@dp.message_created()
+async def on_text(event: MessageCreated):
+    uid = get_user_id(event)
+    state = user_state.get(uid)
+    text = get_text(event)
+
+    if not text or text.startswith("/"):
+        return
+
+    if state == "NAME":
+        user_orders[uid]["name"] = text
+        user_state[uid] = "PHONE"
+        await event.message.answer("Отлично! Теперь напишите ваш телефон:")
+        return
+
+    if state == "PHONE":
+        user_orders[uid]["phone"] = text
+        order = user_orders.pop(uid)
+        user_state.pop(uid, None)
+
+        await event.message.answer(
+            f"✅ Заявка принята!\nИмя: {order['name']}\nТелефон: {order['phone']}"
+        )
+
+        if ADMIN_ID:
+            try:
+                await bot.send_message(
+                    user_id=ADMIN_ID,
+                    text=(
+                        f"🆕 Новая заявка!\n"
+                        f"Клиент ID: {uid}\n"
+                        f"Имя: {order['name']}\n"
+                        f"Телефон: {order['phone']}"
+                    ),
+                )
+            except Exception as e:
+                logger.error(f"Ошибка отправки админу: {e}")
+        return
+
+    await event.message.answer("Напишите /order, чтобы оставить заявку.")
+
+
+async def main():
+    logger.info("Бот запущен...")
+    await dp.start_polling(bot)
+
+
+if __name__ == "__main__":
+    asyncio.run(main())
