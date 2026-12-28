@@ -30,14 +30,18 @@ def get_text(event) -> str:
     if not msg:
         return ""
     body = getattr(msg, "body", None)
-    return (getattr(body, "text", None) or getattr(msg, "text", None) or "").strip()
-
+    text = getattr(body, "text", None) or getattr(msg, "text", None) or ""
+    return str(text).strip()
 
 @dp.message_created(Command("start"))
 async def cmd_start(event: MessageCreated):
     await event.message.answer(
-        "Привет! Это бот для приёма заявок.\n"
-        "Напишите /order, чтобы оставить заявку."
+        "Привет! Я бот для приёма заявок.\n\n"
+        "Доступные команды:\n"
+        "/order — оставить заявку\n"
+        "/prises - цены\n"
+        "/contacts — наши контакты\n"
+        "/cancel — отменить заявку"
     )
 
 
@@ -48,6 +52,25 @@ async def cmd_order(event: MessageCreated):
     user_orders[uid] = {}
     await event.message.answer("Как вас зовут?")
 
+@dp.message_created(Command("contacts"))
+async def cmd_contacts(event: MessageCreated):
+    await event.message.answer(
+        "📞 Наши контакты:\n"
+        "Телефон: +7 (999) 123-45-67\n"
+        "Почта: info@example.com\n"
+        "Адрес: г. Москва, ул. Примерная, д. 1\n"
+        "Сайт: https://example.com"
+    )
+
+@dp.message_created(Command("prices"))
+async def cmd_prices(event: MessageCreated):
+    await event.message.answer(
+        "💰 Прайс-лист:\n\n"
+        "• Консультация — 1 000 ₽\n"
+        "• Настройка оборудования — 2 500 ₽\n"
+        "• Обслуживание — 1 500 ₽\n\n"
+        "Чтобы оставить заявку, напиши /order"
+    )
 
 @dp.message_created(Command("cancel"))
 async def cmd_cancel(event: MessageCreated):
