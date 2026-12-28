@@ -248,8 +248,17 @@ async def on_callback(event: MessageCallback):
         getattr(event, "callback", None), "payload", ""
     )
 
+    @dp.message_callback()
+async def on_callback(event: MessageCallback):
+    uid = get_user_id(event)
+
+    # ВРЕМЕННАЯ ОТЛАДКА
     if uid != ADMIN_ID:
-        await event.message.answer("⛔ Нет прав.")
+        await event.message.answer(
+            f"⛔ Нет прав.\n"
+            f"Ваш ID (callback): {uid}\n"
+            f"ADMIN_ID из env: {ADMIN_ID}"
+        )
         return
 
     if "_" not in payload:
