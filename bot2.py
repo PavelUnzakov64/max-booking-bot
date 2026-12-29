@@ -111,6 +111,14 @@ def get_user_id(event) -> int | None:
 
     return None
 
+def get_text(event) -> str:
+    msg = getattr(event, "message", None)
+    if not msg:
+        return ""
+    body = getattr(msg, "body", None)
+    text = getattr(body, "text", None) or getattr(msg, "text", None) or ""
+    return str(text).strip()
+
 
 @dp.message_created(Command("start"))
 async def cmd_start(event: MessageCreated):
