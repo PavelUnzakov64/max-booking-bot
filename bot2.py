@@ -69,30 +69,47 @@ order_counter = 0
 
 
 def get_user_id(event) -> int | None:
-    msg = getattr(event, "message", None)
-    if msg:
-        sender = getattr(msg, "sender", None)
-        if sender:
-            return getattr(sender, "user_id", None) or getattr(sender, "id", None)
-        return getattr(msg, "sender_id", None) or getattr(msg, "user_id", None)
-
+    # 1. Сначала проверяем callback — кто нажал кнопку
     cb = getattr(event, "callback", None)
     if cb:
         user = getattr(cb, "user", None)
         if user:
-            return getattr(user, "user_id", None) or getattr(user, "id", None)
-        return getattr(cb, "user_id", None)
+            uid = getattr(user, "user_id", None) or getattr(user, "id", None)
+            if uid:
+                return int(uid)
 
-    return getattr(event, "user_id", None) or getattr(event, "from_id", None)
+        sender = getattr(cb, "sender", None)
+        if sender:
+            uid = getattr(sender, "user_id", None) or getattr(sender, "id", None)
+            if uid:
+                return int(uid)
 
+        for attr in ("user_id", "sender_id", "from_id"):
+            val = getattr(cb, attr, None)
+            if val:
+                return int(val)
 
-def get_text(event) -> str:
+    # 2. Для обычных сообщений
     msg = getattr(event, "message", None)
-    if not msg:
-        return ""
-    body = getattr(msg, "body", None)
-    text = getattr(body, "text", None) or getattr(msg, "text", None) or ""
-    return str(text).strip()
+    if msg:
+        sender = getattr(msg, "sender", None)
+        if sender:
+            uid = getattr(sender, "user_id", None) or getattr(sender, "id", None)
+            if uid:
+                return int(uid)
+
+        for attr in ("sender_id", "user_id", "from_id"):
+            val = getattr(msg, attr, None)
+            if val:
+                return int(val)
+
+    # 3. Запасные поля события
+    for attr in ("user_id", "sender_id", "from_id"):
+        val = getattr(event, attr, None)
+        if val:
+            return int(val)
+
+    return None
 
 
 @dp.message_created(Command("start"))
@@ -242,43 +259,24 @@ async def on_callback(event: MessageCallback):
         getattr(event, "callback", None), "payload", ""
     )
 
-    logger.info(
-        f"CALLBACK: payload={payload!r}, uid={uid!r}, ADMIN_ID={ADMIN_ID!r}"
-    )
-
-    # Подробный дамп события, чтобы увидеть, где лежит ID нажавшего
-    try:
-        dump = event.model_dump()
-        logger.info(f"CALLBACK_DUMP: {dump}")
-    except Exception:
-        logger.info(f"CALLBACK_REPR: {event!r}")
-        logger.info(
-            f"CALLBACK_DIR: {[a for a in dir(event) if not a.startswith('_')]}"
-        )
+    logger.info(f"CALLBACK: payload={payload!r}, uid={uid!r}, ADMIN_ID={ADMIN_ID!r}")
 
     if uid != ADMIN_ID:
-        logger.warning(
-            f"ACCESS DENIED: uid={uid!r} != ADMIN_ID={ADMIN_ID!r}"
-        )
+        logger.warning(f"ACCESS DENIED: uid={uid!r} != ADMIN_ID={ADMIN_ID!r}")
         await event.message.answer("⛔ Нет прав.")
         return
 
     if "_" not in payload:
-        logger.warning(f"Bad payload without underscore: {payload!r}")
         return
 
     action, raw_id = payload.split("_", 1)
     try:
         order_id = int(raw_id)
     except ValueError:
-        logger.warning(f"Bad order id in payload: {payload!r}")
         return
-
-    logger.info(f"Processing action={action}, order_id={order_id}")
 
     order = orders.pop(order_id, None)
     if not order:
-        logger.warning(f"Order #{order_id} not found in memory")
         await event.message.answer(
             f"Заявка #{order_id} не найдена (возможно, уже обработана или бот перезапускался)."
         )
@@ -294,7 +292,6 @@ async def on_callback(event: MessageCallback):
                     f"С вами скоро свяжутся по телефону {order['phone']}."
                 ),
             )
-            logger.info(f"Client {order['user_id']} notified: accepted #{order_id}")
         except Exception as e:
             logger.error(f"Не удалось уведомить клиента: {e}")
 
@@ -305,7 +302,6 @@ async def on_callback(event: MessageCallback):
                 user_id=order["user_id"],
                 text=f"❌ К сожалению, ваша заявка #{order_id} отклонена.",
             )
-            logger.info(f"Client {order['user_id']} notified: rejected #{order_id}")
         except Exception as e:
             logger.error(f"Не удалось уведомить клиента: {e}")
 
