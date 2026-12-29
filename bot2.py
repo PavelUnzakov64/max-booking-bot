@@ -133,11 +133,6 @@ async def cmd_prices(event: MessageCreated):
     await event.message.answer(settings["prices"])
 
 
-@dp.message_created(Command("prisec"))
-async def cmd_prisec(event: MessageCreated):
-    await event.message.answer(settings["prices"])
-
-
 # --- Команды админа для редактирования ---
 @dp.message_created(Command("edit_prices"))
 async def cmd_edit_prices(event: MessageCreated):
@@ -240,7 +235,6 @@ async def on_text(event: MessageCreated):
 
     await event.message.answer("Напишите /order, чтобы оставить заявку.")
 
-
 @dp.message_callback()
 async def on_callback(event: MessageCallback):
     uid = get_user_id(event)
@@ -248,21 +242,43 @@ async def on_callback(event: MessageCallback):
         getattr(event, "callback", None), "payload", ""
     )
 
+    logger.info(
+        f"CALLBACK: payload={payload!r}, uid={uid!r}, ADMIN_ID={ADMIN_ID!r}"
+    )
+
+    # Подробный дамп события, чтобы увидеть, где лежит ID нажавшего
+    try:
+        dump = event.model_dump()
+        logger.info(f"CALLBACK_DUMP: {dump}")
+    except Exception:
+        logger.info(f"CALLBACK_REPR: {event!r}")
+        logger.info(
+            f"CALLBACK_DIR: {[a for a in dir(event) if not a.startswith('_')]}"
+        )
+
     if uid != ADMIN_ID:
+        logger.warning(
+            f"ACCESS DENIED: uid={uid!r} != ADMIN_ID={ADMIN_ID!r}"
+        )
         await event.message.answer("⛔ Нет прав.")
         return
 
     if "_" not in payload:
+        logger.warning(f"Bad payload without underscore: {payload!r}")
         return
 
     action, raw_id = payload.split("_", 1)
     try:
         order_id = int(raw_id)
     except ValueError:
+        logger.warning(f"Bad order id in payload: {payload!r}")
         return
+
+    logger.info(f"Processing action={action}, order_id={order_id}")
 
     order = orders.pop(order_id, None)
     if not order:
+        logger.warning(f"Order #{order_id} not found in memory")
         await event.message.answer(
             f"Заявка #{order_id} не найдена (возможно, уже обработана или бот перезапускался)."
         )
@@ -278,6 +294,7 @@ async def on_callback(event: MessageCallback):
                     f"С вами скоро свяжутся по телефону {order['phone']}."
                 ),
             )
+            logger.info(f"Client {order['user_id']} notified: accepted #{order_id}")
         except Exception as e:
             logger.error(f"Не удалось уведомить клиента: {e}")
 
@@ -288,8 +305,10 @@ async def on_callback(event: MessageCallback):
                 user_id=order["user_id"],
                 text=f"❌ К сожалению, ваша заявка #{order_id} отклонена.",
             )
+            logger.info(f"Client {order['user_id']} notified: rejected #{order_id}")
         except Exception as e:
             logger.error(f"Не удалось уведомить клиента: {e}")
+
 
 
 async def main():
